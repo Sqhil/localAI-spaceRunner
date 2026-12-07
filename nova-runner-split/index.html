@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>NOVA RUNNER — Low Poly Space Runner</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="hud">
+  <div>SCORE&nbsp;<span id="score">0</span></div>
+  <div id="speed-label">VEL&nbsp;<span id="speed">1.0</span>x</div>
+</div>
+<div id="sector-label">AZURE DRIFT</div>
+<div id="hull-label">HULL &#9646;&#9646;&#9646;</div>
+<div id="powerups"></div>
+<div id="combo-label"></div>
+<div id="heat-label">WEAPON HEAT</div>
+<div id="heat-wrap"><div id="heat-fill"></div></div>
+<div id="weapon-label">WEAPON: BLASTER [1/2/3]</div>
+<div id="threat-label">THREAT 1</div>
+<div id="xp-label">LV 1</div>
+<div id="xp-wrap"><div id="xp-fill"></div></div>
+
+<div id="boss-wrap" class="hidden">
+  <div id="boss-bar-label">&#9888; CAPITAL SHIP &#9888;</div>
+  <div id="boss-bar"><div id="boss-bar-fill"></div></div>
+</div>
+
+<div id="hit-flash"></div>
+<div id="toast-box"></div>
+
+<div id="mute-btn" title="Mute (M)">&#128266;</div>
+<div id="fire-btn" title="Fire (Space)">FIRE</div>
+
+<div id="sector-banner"></div>
+
+<div id="start-screen" class="overlay">
+  <h1>NOVA RUNNER</h1>
+  <p>&#9650; &#9660; &#9664; &#9654; FLY &nbsp;&middot;&nbsp; SPACE / FIRE TO SHOOT</p>
+  <p>DODGE, GRAZE, SHOOT. CHAIN COMBOS. SURVIVE THE VOID.</p>
+  <p style="color:#ffd700;font-size:14px;letter-spacing:2px;text-shadow:0 0 8px #b8860b;">&#9670; SALVAGE BANK: <span id="start-salvage">0</span> &middot; ACH <span id="ach-count">0</span>/8</p>
+  <div class="diff-btns">
+    <div class="diff-btn" data-d="casual">CASUAL</div>
+    <div class="diff-btn sel" data-d="normal">NORMAL</div>
+    <div class="diff-btn" data-d="extreme">EXTREME</div>
+  </div>
+  <p class="hint">PRESS ENTER OR CLICK TO LAUNCH</p>
+</div>
+
+<div id="game-over-screen" class="overlay hidden">
+  <h1 class="dead">SHIP LOST</h1>
+  <p class="big">SCORE&nbsp;<span id="final-score">0</span></p>
+  <p>BEST&nbsp;<span id="best-score">0</span> &nbsp;&middot;&nbsp; SECTOR REACHED: <span id="final-sector">AZURE DRIFT</span></p>
+  <div class="stats" id="run-stats"></div>
+  <p class="big" style="font-size:20px;">SALVAGE EARNED <span id="final-salvage" style="color:#ffd700;">+0</span> &#9670;</p>
+  <div id="shop-wrap">
+    <div id="shop-title">SALVAGE SHOP &mdash; BANK <span id="bank-salvage">0</span> &#9670;</div>
+    <div id="shop-list"></div>
+  </div>
+  <p id="daily-line" class="hidden" style="margin-top:10px;">DAILY BEST <span id="daily-best" style="color:#7df9ff;">0</span> &middot; <button id="share-btn" class="shop-buy">COPY RESULT</button></p>
+  <p class="hint">PRESS ENTER OR CLICK TO FLY AGAIN</p>
+</div>
+
+<div id="pause-overlay" class="overlay hidden">
+  <h1 style="font-size:38px">PAUSED</h1>
+  <p class="hint">PRESS P TO RESUME</p>
+</div>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/01-core.js"></script>
+<script src="js/02-ship.js"></script>
+<script src="js/03-world.js"></script>
+<script src="js/04-events-boss.js"></script>
+<script src="js/05-meta.js"></script>
+<script src="js/06-game.js"></script>
+</body>
+</html>
