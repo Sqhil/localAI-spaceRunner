@@ -97,3 +97,37 @@ A record of every prompt given in this chat, with a summary of the response each
 ## 16. "make a prompt.md file filled with the prompts i gave you, and a summary of their responses, pull from this entire chat"
 
 **Response:** Pulled the full chat transcript, extracted all prompts and the corresponding assistant responses, and compiled this file (`prompt.md`).
+
+## 17. "what do you think we should add?"
+Assistant proposed a tiered roadmap: Tier 1 (enemy variety, capital-ship boss, salvage + meta shop), Tier 2 (weapon systems, mystery events, daily seeded run, achievements, game-feel polish).
+
+## 18. "plan em out, draft, implement, go for it"
+Assistant drafted implementation notes for every Tier 1 feature (spawn tables, boss phases, shop economy), then implemented them in nova-runner.html: drones/turrets/splitters, two capital-ship bosses with HP bar and phase attacks, salvage currency with a 4-slot permanent upgrade shop on the game-over screen. Verified with a headless JScript harness (stubbed DOM/THREE) plus a syntax compile check.
+
+## 19. "after you implement those, bug review, do the prompt.md and the progress.md, then work on a few more features (your choice), plan, draft, implement atleast 5 (or more, your choice) features, dont expect any input from me"
+Assistant ran the bug review (fixed a bogus `multScore()` reference, `stats.bestCombo` never updating, and pod salvage not paying out), updated both docs, then planned, drafted and implemented five more features: three-switch weapon system (keys 1/2/3), mystery events (salvage pods, ion storms, pirate ambush), daily seeded runs with copyable results, eight persistent achievements, and hit-stop freeze frames on kills/boss hits. Re-verified with the harness suite (9000 simulated frames, boss encounter live, zero runtime errors).
+
+
+## 21. "weapons better / visible / auto-aim + target icon / magnet pull / XP levels / difficulty tiers"
+Implemented in nova-runner.html: physical weapon pods on the ship that swap per weapon + muzzle
+flash; blaster/spread/railgun micro-buffs; auto-aim for single-shot weapons toward the nearest
+hostile with a rotating red target reticle (scales to target, skips friendly pods); SCRAP MAGNET
+reworked into a physical pull for power-ups, salvage pods and XP orbs; XP orb drops on every kill
+with levels (threshold 8+6*lvl, score bonus, toast/burst); threat tiers (every 3 levels, +HP on
+spawns at tier 3/5, faster spawns, HUD readout). Verified headless: level-up observed in a 25 s
+simulated run, auto-aim locked, zero runtime errors.
+
+
+## 22. "update md files, bug checks, backup, split into separate files"
+Ran two headless bug-check passes (magnet-3 preset run confirmed power-up pull + collection;
+threat-tier-5 run confirmed HP scaling path; boss re-verified live), snapshotted the current
+single-file build as nova-runner-v4-backup.html, then created nova-runner-split/ containing
+index.html + style.css + six ordered js modules (core / ship / world / events-boss / meta / game).
+All 1913 JS lines preserved; split build verified headless (CSS loads, zero runtime errors,
+full gameplay loop functional). Docs updated.
+
+## 23. "create a main.md, make it a rule store for future sessions and agents..."
+Created `main.md` formatted as an agent skill (frontmatter + rules): plan->draft->implement workflow,
+hard parity rule between the single-file and split builds (module map included), backups always in
+`backup/` (v1-v4 moved there), check readme/prompt/progress when unsure, update docs after changes,
+and the headless verification recipe. readme.md tables updated to match.

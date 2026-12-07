@@ -119,6 +119,53 @@
   }
   .diff-btn.sel { color: #02030d; background: #7df9ff; box-shadow: 0 0 14px #0ff; }
   @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  /* Boss HP bar (shown only during a capital-ship fight) */
+  #boss-wrap {
+    position: absolute; top: 44px; left: 50%; transform: translateX(-50%);
+    width: 42%; max-width: 520px; z-index: 6; pointer-events: none;
+  }
+  #boss-bar-label {
+    color: #ff9de2; font-size: 12px; letter-spacing: 4px; text-align: center;
+    text-shadow: 0 0 8px #d0f; margin-bottom: 4px;
+  }
+  #boss-bar { width: 100%; height: 12px; border: 1px solid #7a2c6a; background: rgba(20,0,30,0.6); }
+  #boss-bar-fill {
+    height: 100%; width: 100%;
+    background: linear-gradient(90deg, #ff2d55, #ff9de2); transition: width .15s;
+  }
+
+  /* Salvage shop on the game-over screen */
+  #shop-wrap { margin-top: 16px; width: min(600px, 92vw); text-align: left; }
+  #shop-title {
+    color: #ffd700; font-size: 15px; letter-spacing: 3px; margin-bottom: 8px;
+    text-align: center; text-shadow: 0 0 8px #b8860b;
+  }
+  .shop-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    border: 1px solid #2c5f7a; background: rgba(0,20,40,0.55);
+    padding: 6px 12px; margin-bottom: 6px; font-size: 13px; color: #bfe9ff; letter-spacing: 1px;
+  }
+  .shop-row .lvl { color: #7df9ff; }
+  .shop-buy {
+    cursor: pointer; padding: 5px 12px; border: 1px solid #ffd700; color: #ffd700;
+    background: rgba(40,30,0,0.5); font-family: inherit; font-size: 12px;
+    letter-spacing: 1px; border-radius: 4px; white-space: nowrap;
+  }
+  .shop-buy:disabled { opacity: 0.35; cursor: default; }
+  #game-over-screen { overflow-y: auto; padding: 20px 0; }
+  /* Ion storm: hue-shift the whole canvas while active */
+  .ion #game-canvas { filter: hue-rotate(120deg) saturate(1.6) contrast(1.1); }
+  /* Active weapon readout */
+  #weapon-label {
+    position: absolute; right: 18px; bottom: 64px; z-index: 6; pointer-events: none;
+    color: #7df9ff; font-size: 12px; letter-spacing: 2px; text-shadow: 0 0 8px #08f;
+  }
+  /* XP bar + level + threat tier readouts */
+  #xp-wrap { position: absolute; left: 50%; transform: translateX(-50%); bottom: 12px; width: 240px; height: 6px; border: 1px solid rgba(105,240,174,0.6); background: rgba(0,25,15,0.65); z-index: 6; pointer-events: none; }
+  #xp-fill { height: 100%; width: 0%; background: #69f0ae; box-shadow: 0 0 8px #69f0ae; transition: width 0.15s; }
+  #xp-label { position: absolute; left: 50%; transform: translateX(-50%); bottom: 22px; color: #69f0ae; font-size: 11px; letter-spacing: 2px; z-index: 6; text-shadow: 0 0 8px #0a6; pointer-events: none; }
+  #threat-label { position: absolute; right: 18px; bottom: 82px; color: #ff9de2; font-size: 12px; letter-spacing: 2px; z-index: 6; text-shadow: 0 0 8px #f0a; pointer-events: none; }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -134,6 +181,15 @@
 <div id="combo-label"></div>
 <div id="heat-label">WEAPON HEAT</div>
 <div id="heat-wrap"><div id="heat-fill"></div></div>
+<div id="weapon-label">WEAPON: BLASTER [1/2/3]</div>
+<div id="threat-label">THREAT 1</div>
+<div id="xp-label">LV 1</div>
+<div id="xp-wrap"><div id="xp-fill"></div></div>
+
+<div id="boss-wrap" class="hidden">
+  <div id="boss-bar-label">&#9888; CAPITAL SHIP &#9888;</div>
+  <div id="boss-bar"><div id="boss-bar-fill"></div></div>
+</div>
 
 <div id="hit-flash"></div>
 <div id="toast-box"></div>
@@ -147,6 +203,7 @@
   <h1>NOVA RUNNER</h1>
   <p>&#9650; &#9660; &#9664; &#9654; FLY &nbsp;&middot;&nbsp; SPACE / FIRE TO SHOOT</p>
   <p>DODGE, GRAZE, SHOOT. CHAIN COMBOS. SURVIVE THE VOID.</p>
+  <p style="color:#ffd700;font-size:14px;letter-spacing:2px;text-shadow:0 0 8px #b8860b;">&#9670; SALVAGE BANK: <span id="start-salvage">0</span> &middot; ACH <span id="ach-count">0</span>/8</p>
   <div class="diff-btns">
     <div class="diff-btn" data-d="casual">CASUAL</div>
     <div class="diff-btn sel" data-d="normal">NORMAL</div>
@@ -160,6 +217,12 @@
   <p class="big">SCORE&nbsp;<span id="final-score">0</span></p>
   <p>BEST&nbsp;<span id="best-score">0</span> &nbsp;&middot;&nbsp; SECTOR REACHED: <span id="final-sector">AZURE DRIFT</span></p>
   <div class="stats" id="run-stats"></div>
+  <p class="big" style="font-size:20px;">SALVAGE EARNED <span id="final-salvage" style="color:#ffd700;">+0</span> &#9670;</p>
+  <div id="shop-wrap">
+    <div id="shop-title">SALVAGE SHOP &mdash; BANK <span id="bank-salvage">0</span> &#9670;</div>
+    <div id="shop-list"></div>
+  </div>
+  <p id="daily-line" class="hidden" style="margin-top:10px;">DAILY BEST <span id="daily-best" style="color:#7df9ff;">0</span> &middot; <button id="share-btn" class="shop-buy">COPY RESULT</button></p>
   <p class="hint">PRESS ENTER OR CLICK TO FLY AGAIN</p>
 </div>
 
@@ -181,6 +244,7 @@
   var powerupsEl = document.getElementById('powerups');
   var comboLabelEl = document.getElementById('combo-label');
   var heatFillEl = document.getElementById('heat-fill');
+  var heatLabelEl = document.getElementById('heat-label');
   var hitFlashEl = document.getElementById('hit-flash');
   var toastBoxEl = document.getElementById('toast-box');
   var muteBtn = document.getElementById('mute-btn');
@@ -194,6 +258,12 @@
   var finalSectorEl = document.getElementById('final-sector');
   var runStatsEl = document.getElementById('run-stats');
   var diffBtns = document.querySelectorAll('.diff-btn');
+  var bossWrapEl = document.getElementById('boss-wrap');
+  var bossBarFillEl = document.getElementById('boss-bar-fill');
+  var shopListEl = document.getElementById('shop-list');
+  var finalSalvageEl = document.getElementById('final-salvage');
+  var bankSalvageEl = document.getElementById('bank-salvage');
+  var startSalvageEl = document.getElementById('start-salvage');
 
   // ---------- Audio (WebAudio, no files needed) ----------
   var audioCtx = null, masterGain = null;
@@ -238,6 +308,9 @@
     if (!audioCtx || muted || state !== STATE.PLAYING || paused) { musicNext = 0; return; }
     var now = audioCtx.currentTime;
     if (musicNext === 0) musicNext = now + 0.1;
+    // If the tab was throttled or backgrounded, the scheduler falls far behind and
+    // would dump a burst of past-due notes at once (the background buzz). Clamp it.
+    if (musicNext < now) musicNext = now + 0.05;
     var transpose = SECTOR_TRANSPOSE[sectorIdx] || 0;
     while (musicNext < now + 0.25) {
       var semi = transpose + PENTA[musicStep % 5] + (Math.floor(musicStep / 5) % 2 ? 12 : 0);
@@ -255,11 +328,14 @@
     if (!audioCtx || engineOsc) return;
     engineOsc = audioCtx.createOscillator();
     engineGain = audioCtx.createGain();
+    var engineFilter = audioCtx.createBiquadFilter();
+    engineFilter.type = 'lowpass';
+    engineFilter.frequency.value = 160; // smooths the raw sawtooth buzz into a soft rumble
     engineOsc.type = 'sawtooth';
-    engineOsc.frequency.setValueAtTime(55, audioCtx.currentTime);
+    engineOsc.frequency.setValueAtTime(48, audioCtx.currentTime);
     engineGain.gain.setValueAtTime(0.0, audioCtx.currentTime);
-    engineGain.gain.linearRampToValueAtTime(0.035, audioCtx.currentTime + 0.5);
-    engineOsc.connect(engineGain); engineGain.connect(masterGain);
+    engineGain.gain.linearRampToValueAtTime(0.05, audioCtx.currentTime + 0.5);
+    engineOsc.connect(engineFilter); engineFilter.connect(engineGain); engineGain.connect(masterGain);
     engineOsc.start();
   }
   function stopEngine() {
@@ -281,6 +357,15 @@
     shieldHit: function () { playTone(300, 0.3, 'sawtooth', 0.2, 80); playTone(1200, 0.15, 'sine', 0.08, 2400); },
     sector:    function () { playTone(392, 0.15, 'triangle', 0.1); setTimeout(function(){ playTone(523, 0.15, 'triangle', 0.1); }, 120); setTimeout(function(){ playTone(784, 0.3, 'triangle', 0.11, 1046); }, 240); },
     pickup:    function (f) { playTone(f || 660, 0.09, 'triangle', 0.11, (f || 660) * 1.5); setTimeout(function(){ playTone((f || 660) * 1.5, 0.12, 'triangle', 0.1, (f || 660) * 2); }, 80); },
+    enemyShot: function () { playTone(340, 0.1, 'sawtooth', 0.05, 140); },
+    hitTick:   function () { playTone(500, 0.05, 'square', 0.05, 300); },
+    bossHit:   function () { playTone(150, 0.08, 'square', 0.08, 95); },
+    bossWarn:  function () { playTone(220, 0.3, 'sawtooth', 0.12, 110); setTimeout(function () { playTone(220, 0.3, 'sawtooth', 0.12, 110); }, 380); },
+    bossDeath: function () {
+      playTone(110, 0.9, 'sawtooth', 0.22, 30);
+      playTone(55, 1.1, 'square', 0.2, 25);
+      setTimeout(function () { playTone(330, 0.4, 'triangle', 0.12, 60); }, 200);
+    },
     crash:     function () {
       playTone(220, 0.6, 'sawtooth', 0.25, 40);
       playTone(110, 0.8, 'square', 0.2, 30);
@@ -374,6 +459,54 @@
   var engineMesh = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 6), glowMat);
   engineMesh.position.z = 1.15;
   ship.add(engineMesh);
+
+  // ---------- Visible weapon pods ----------
+  // The ship swaps physical gun geometry to match the active weapon, so the
+  // loadout is readable at a glance instead of living in a HUD corner.
+  var gunGroup = new THREE.Group();
+  gunGroup.position.z = -1.1;
+  ship.add(gunGroup);
+  var gunCyanMat = new THREE.MeshStandardMaterial({ color: 0x7df9ff, flatShading: true, emissive: 0x0d4a55, metalness: 0.7, roughness: 0.3 });
+  var gunPinkMat = new THREE.MeshStandardMaterial({ color: 0xff9de2, flatShading: true, emissive: 0x55103d, metalness: 0.7, roughness: 0.3 });
+  var gunTipMat = new THREE.MeshBasicMaterial({ color: 0xd6fdff });
+  var vBlaster = new THREE.Group();
+  var bBarrel = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 1.9), gunCyanMat);
+  bBarrel.position.z = -0.7;
+  vBlaster.add(bBarrel);
+  var bTip = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 6), gunTipMat);
+  bTip.position.z = -1.7;
+  vBlaster.add(bTip);
+  var vSpread = new THREE.Group();
+  for (var gp = -1; gp <= 1; gp++) {
+    var prong = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 1.4), gunCyanMat);
+    prong.position.set(gp * 0.5, 0, -0.55);
+    prong.rotation.y = -gp * 0.16;
+    vSpread.add(prong);
+    var pTip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 5, 5), gunTipMat);
+    pTip.position.set(gp * 0.61, 0, -1.25);
+    vSpread.add(pTip);
+  }
+  var vRail = new THREE.Group();
+  var rBarrel = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 3.0), gunPinkMat);
+  rBarrel.position.z = -1.2;
+  vRail.add(rBarrel);
+  var rTip = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff9de2 }));
+  rTip.position.z = -2.8;
+  vRail.add(rTip);
+  var gunVariants = [vBlaster, vSpread, vRail];
+  for (var gv = 0; gv < gunVariants.length; gv++) {
+    gunVariants[gv].visible = gv === 0;
+    gunGroup.add(gunVariants[gv]);
+  }
+  function setWeaponVisual(i) {
+    for (var g2 = 0; g2 < gunVariants.length; g2++) gunVariants[g2].visible = g2 === i;
+  }
+  var muzzleFlash = new THREE.Mesh(new THREE.SphereGeometry(0.42, 6, 6),
+    new THREE.MeshBasicMaterial({ color: 0xd6fdff, transparent: true, opacity: 0.95 }));
+  muzzleFlash.position.set(0, 0, -2.7);
+  muzzleFlash.visible = false;
+  ship.add(muzzleFlash);
+  var muzzleTime = 0;
   ship.position.set(0, 0, 0);
   scene.add(ship);
 
@@ -388,6 +521,96 @@
   );
   shieldMesh.visible = false; shieldWire.visible = false;
   scene.add(shieldMesh); scene.add(shieldWire);
+
+  // ---------- Auto-aim reticle ----------
+  var reticle = new THREE.Group();
+  var retMat = new THREE.MeshBasicMaterial({ color: 0xff2d55, transparent: true, opacity: 0.85, depthTest: false });
+  var retRing = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.1, 5, 26), retMat);
+  reticle.add(retRing);
+  for (var rb = 0; rb < 4; rb++) {
+    var bracket = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.18, 0.18), retMat);
+    var bang = rb * Math.PI / 2 + Math.PI / 4;
+    bracket.position.set(Math.cos(bang) * 2.9, Math.sin(bang) * 2.9, 0);
+    bracket.rotation.z = bang;
+    reticle.add(bracket);
+  }
+  reticle.renderOrder = 5;
+  reticle.visible = false;
+  scene.add(reticle);
+
+  // Nearest hostile ahead (meteors / drones / turrets / splitters / boss).
+  // Salvage pods are friendly and never targeted. Cone check keeps the lock
+  // on things roughly in front of the ship.
+  function findAutoTarget() {
+    var best = null, bestD = Infinity;
+    for (var t = 0; t < obstacles.length; t++) {
+      var ob = obstacles[t];
+      if ((ob.userData.kind || 'asteroid') === 'pod') continue;
+      var dz = ship.position.z - ob.position.z;
+      if (dz < 4) continue;
+      var dx = ob.position.x - ship.position.x;
+      var dy = ob.position.y - ship.position.y;
+      if (Math.abs(dx) > dz * 0.8 + 7 || Math.abs(dy) > dz * 0.5 + 5) continue;
+      var d = dx * dx + dy * dy + dz * dz * 0.3;
+      if (d < bestD) { bestD = d; best = ob; }
+    }
+    if (boss && !boss.entering) {
+      var bp = boss.mesh.position;
+      var bdz = ship.position.z - bp.z;
+      var bdx = bp.x - ship.position.x, bdy = bp.y - ship.position.y;
+      if (bdz > 4 && bdx * bdx + bdy * bdy < bdz * bdz * 0.64 && bdz * bdz * 0.3 < bestD) best = boss.mesh;
+    }
+    return best;
+  }
+
+  // ---------- XP, levels & threat tiers ----------
+  // Every kill drops XP orbs that drift to the ship. Levels raise the THREAT
+  // tier, which toughens spawns (more HP) and tightens spawn timing.
+  var xpOrbs = [];
+  var xpGeo = new THREE.OctahedronGeometry(0.45, 0);
+  var xpMat = new THREE.MeshBasicMaterial({ color: 0x69f0ae });
+  var xp = 0, xpLevel = 1, xpNext = 10;
+  var XP_VAL = { asteroid: 1, drone: 2, turret: 3, splitter: 2 };
+  var threatLabelEl = document.getElementById('threat-label');
+  var xpLabelEl = document.getElementById('xp-label');
+  var xpFillEl = document.getElementById('xp-fill');
+
+  function threatTier() { return Math.min(6, 1 + Math.floor((xpLevel - 1) / 3)); }
+
+  function spawnXPOb(pos, value) {
+    var m = new THREE.Mesh(xpGeo, xpMat);
+    m.position.copy(pos);
+    m.position.x += (Math.random() - 0.5) * 2.5;
+    m.position.y += (Math.random() - 0.5) * 2.5;
+    m.userData.value = value;
+    m.userData.age = 0;
+    scene.add(m);
+    xpOrbs.push(m);
+  }
+
+  function gainXP(n) {
+    xp += n;
+    var leveled = false;
+    while (xp >= xpNext) {
+      xp -= xpNext;
+      xpLevel++;
+      xpNext = 8 + xpLevel * 6;
+      score += xpLevel * 100;
+      leveled = true;
+    }
+    if (leveled) {
+      toast('LEVEL UP \u2014 LV ' + xpLevel + (threatTier() > 1 ? '  \u00B7  THREAT ' + threatTier() : ''), '#69f0ae');
+      sfx.pickup(1046);
+      burst(ship.position, 0x69f0ae, 26, 10, 0.7);
+    }
+    updateXPHud();
+  }
+
+  function updateXPHud() {
+    if (xpLabelEl) xpLabelEl.textContent = 'LV ' + xpLevel;
+    if (xpFillEl) xpFillEl.style.width = Math.min(100, Math.round(xp / xpNext * 100)) + '%';
+    if (threatLabelEl) threatLabelEl.textContent = 'THREAT ' + threatTier();
+  }
 
   // ---------- Particle system ----------
   var P_COUNT = 500;
@@ -477,7 +700,14 @@
 
   function spawnObstacle(opts) {
     opts = opts || {};
-    var a = makeAsteroid(opts.rMin, opts.rMax);
+    var kind = opts.kind || pickEnemyKind();
+    var a;
+    if (opts.rMin != null || opts.rMax != null) a = makeAsteroid(opts.rMin, opts.rMax);
+    else if (kind === 'drone') a = makeDrone();
+    else if (kind === 'turret') a = makeTurret();
+    else if (kind === 'splitter') a = makeSplitter();
+    else if (kind === 'pod') a = makePod();
+    else a = makeAsteroid();
     a.position.set(
       ship.position.x + (Math.random() - 0.5) * 16,
       ship.position.y + (Math.random() - 0.5) * 10,
@@ -487,9 +717,98 @@
     if (opts.y != null) a.position.y = opts.y;
     a.position.x = Math.max(-PLAY_X, Math.min(PLAY_X, a.position.x));
     a.position.y = Math.max(-PLAY_Y, Math.min(PLAY_Y, a.position.y));
+    // Threat tiers scale spawn toughness with the player's level.
+    if (a.userData.kind !== 'pod') {
+      var tt = threatTier();
+      a.userData.hp = (a.userData.hp || 1) + (tt >= 3 ? 1 : 0) + (tt >= 5 ? 1 : 0);
+    }
     scene.add(a);
     obstacles.push(a);
     return a;
+  }
+
+  // ---------- Enemy types (drones / turrets / splitters) ----------
+  // Obstacles carry userData.kind: 'asteroid' (default), 'drone', 'turret', 'splitter'.
+  // Drones home toward the ship, turrets shoot back, splitters break into fragments.
+  function makeDrone() {
+    var g = new THREE.Group();
+    var body = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0),
+      new THREE.MeshStandardMaterial({ color: 0xff2d55, flatShading: true, metalness: 0.4, roughness: 0.4 }));
+    g.add(body);
+    var halo = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.1, 5, 14),
+      new THREE.MeshBasicMaterial({ color: 0xff9de2 }));
+    g.add(halo);
+    g.userData.radius = 1.05;
+    g.userData.kind = 'drone';
+    g.userData.hp = 1;
+    g.userData.spin = new THREE.Vector3(0, 0, 2.5);
+    g.userData.grazed = false;
+    return g;
+  }
+
+  function makeTurret() {
+    var g = new THREE.Group();
+    var base = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.5, 1.2, 6),
+      new THREE.MeshStandardMaterial({ color: 0x37474f, flatShading: true, metalness: 0.6, roughness: 0.4 }));
+    base.rotation.x = Math.PI / 2;
+    g.add(base);
+    var barrel = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 1.8),
+      new THREE.MeshStandardMaterial({ color: 0xff2d55, flatShading: true }));
+    barrel.position.z = 1.0;
+    g.add(barrel);
+    var light = new THREE.Mesh(new THREE.SphereGeometry(0.25, 6, 6),
+      new THREE.MeshBasicMaterial({ color: 0xff1744 }));
+    light.position.set(0, 0.9, 0.4);
+    g.add(light);
+    g.userData.radius = 1.6;
+    g.userData.kind = 'turret';
+    g.userData.hp = 3;
+    g.userData.fireTimer = 1.5 + Math.random();
+    g.userData.spin = new THREE.Vector3(0, 0, 0);
+    g.userData.grazed = false;
+    return g;
+  }
+
+  function makePod() {
+    var g = new THREE.Group();
+    var crate = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 2.2),
+      new THREE.MeshStandardMaterial({ color: 0xffd700, flatShading: true, metalness: 0.5, roughness: 0.4 }));
+    g.add(crate);
+    var cage = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.8, 2.8),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.5 }));
+    g.add(cage);
+    g.userData.radius = 2.0;
+    g.userData.kind = 'pod';
+    g.userData.hp = 1;
+    g.userData.spin = new THREE.Vector3(0.4, 0.6, 0.2);
+    g.userData.grazed = false;
+    return g;
+  }
+
+  function collectPod(ob) {
+    stats.podSalvage += 25;
+    unlockAch('pod1');
+    burst(ob.position, 0xffd700, 30, 10, 0.8);
+    toast('SALVAGE POD +25 \u25C6', '#ffd700');
+    sfx.pickup(980);
+  }
+
+  function makeSplitter() {
+    var a = makeAsteroid(2.6, 3.8);
+    a.material.color.set(0x9575cd);
+    a.userData.kind = 'splitter';
+    a.userData.hp = 2;
+    return a;
+  }
+
+  // Sector-gated spawn table: sector 1 is rocks only, later sectors mix in
+  // drones / turrets / splitters with rising odds.
+  function pickEnemyKind() {
+    if (sectorIdx === 0) return 'asteroid';
+    var r = Math.random();
+    if (sectorIdx === 1) return r < 0.82 ? 'asteroid' : r < 0.92 ? 'drone' : 'turret';
+    if (sectorIdx === 2) return r < 0.58 ? 'asteroid' : r < 0.78 ? 'drone' : r < 0.9 ? 'turret' : 'splitter';
+    return r < 0.45 ? 'asteroid' : r < 0.65 ? 'drone' : r < 0.85 ? 'turret' : 'splitter';
   }
 
   // ---------- Power-ups ----------
@@ -518,6 +837,7 @@
 
   var puTimer = 5;
   var shieldOn = false, x2Time = 0, boostTime = 0, invulnTime = 0;
+  var ionTime = 0, freezeTime = 0;
 
   function applyPowerup(t) {
     if (t.key === 'shield') {
@@ -540,30 +860,143 @@
   var laserGeo = new THREE.BoxGeometry(0.14, 0.14, 2.6);
   var laserMat = new THREE.MeshBasicMaterial({ color: 0x7df9ff });
   var heat = 0;           // 0..1, at 1 weapon is locked
+  var overheated = false; // true once heat hits 1; stays locked until heat vents to 0.3
   var fireHeld = false;
 
+  // ---------- Weapons ----------
+  // 1/2/3 (or Q to cycle) swaps between blaster, spread shot and railgun.
+  var WEAPONS = [
+    { key: 'BLASTER', heat: 0.22, shots: 1, spread: 0,    dmg: 1, pierce: false, cd: 0 },
+    { key: 'SPREAD',  heat: 0.32, shots: 3, spread: 0.13, dmg: 1, pierce: false, cd: 0 },
+    { key: 'RAILGUN', heat: 0.5,  shots: 1, spread: 0,    dmg: 2, pierce: true,  cd: 0.4 }
+  ];
+  var weaponIdx = 0, weaponCd = 0;
+  var railGeo = new THREE.BoxGeometry(0.22, 0.22, 4.2);
+  var railMat = new THREE.MeshBasicMaterial({ color: 0xff9de2 });
+
+  function setWeapon(i) {
+    if (i === weaponIdx || i < 0 || i >= WEAPONS.length) return;
+    weaponIdx = i;
+    setWeaponVisual(i);
+    var wl = document.getElementById('weapon-label');
+    if (wl) wl.textContent = 'WEAPON: ' + WEAPONS[i].key + ' [1/2/3]';
+    toast('WEAPON: ' + WEAPONS[i].key, '#7df9ff');
+    sfx.pickup(760);
+  }
+
   function fireLaser() {
-    if (state !== STATE.PLAYING || paused || heat >= 1) return;
-    heat = Math.min(1, heat + 0.24);
-    var m = new THREE.Mesh(laserGeo, laserMat);
-    m.position.set(ship.position.x, ship.position.y, ship.position.z - 2.5);
-    scene.add(m);
-    lasers.push(m);
+    if (state !== STATE.PLAYING || paused || overheated || heat >= 1 || weaponCd > 0) return;
+    var w = WEAPONS[weaponIdx];
+    heat = Math.min(1, heat + w.heat * (1 - 0.15 * upLevels.coolant));
+    if (heat >= 1) {
+      // Proper overheat lock: without this, per-frame cooling dropped heat below
+      // 1 immediately and the weapon could be fired continuously while "maxed".
+      overheated = true;
+      toast('WEAPON OVERHEATED', '#ff2244');
+      sfx.hitTick();
+    }
+    weaponCd = w.cd;
+    muzzleTime = 0.07;
+    muzzleFlash.visible = true;
+    var autoTgt = w.shots === 1 ? findAutoTarget() : null;
+    for (var s = 0; s < w.shots; s++) {
+      var m = new THREE.Mesh(w.pierce ? railGeo : laserGeo, w.pierce ? railMat : laserMat);
+      m.position.set(ship.position.x, ship.position.y, ship.position.z - 2.5);
+      if (w.shots > 1) {
+        var ang = (s - (w.shots - 1) / 2) * w.spread;
+        m.userData.vx = Math.sin(ang) * 60;
+      } else if (autoTgt) {
+        // Auto-aim: single-shot weapons fly toward the locked target.
+        _v.copy(autoTgt.position).sub(m.position);
+        var al = _v.length() || 1;
+        m.userData.vx = _v.x / al * 150;
+        m.userData.vy = _v.y / al * 150;
+      }
+      m.userData.dmg = w.dmg;
+      m.userData.pierce = w.pierce;
+      scene.add(m);
+      lasers.push(m);
+    }
     sfx.laser();
   }
 
   function killAsteroid(ob) {
+    var kind = ob.userData.kind || 'asteroid';
     burst(ob.position, 0xffb703, 22, 10, 0.6);
-    burst(ob.position, 0x8d6e63, 18, 8, 0.7);
+    burst(ob.position, kind === 'asteroid' ? 0x8d6e63 : 0xff2d55, 18, 8, 0.7);
     var idx = obstacles.indexOf(ob);
     if (idx !== -1) obstacles.splice(idx, 1);
     scene.remove(ob);
-    score += 25 * comboMult();
+    score += (kind === 'asteroid' ? 25 : 40) * comboMult();
     stats.kills++;
+    spawnXPOb(ob.position, XP_VAL[kind] != null ? XP_VAL[kind] : 1);
+    if (stats.kills === 1) unlockAch('firstkill');
+    if (stats.kills === 100) unlockAch('kill100');
     addCombo();
     sfx.kill();
+    freezeTime = 0.03;
     if (!flags.firstKill) { flags.firstKill = true; toast('TARGET DOWN'); }
-    if (Math.random() < 0.15) spawnPowerupAt(ob.position);
+    if (kind === 'splitter') {
+      // Splitters break into fast drifting fragments — punish lazy kills.
+      var frags = 2 + Math.floor(Math.random() * 2);
+      for (var f = 0; f < frags; f++) {
+        var frag = makeAsteroid(0.6, 1.2);
+        frag.position.copy(ob.position);
+        frag.position.z += (Math.random() - 0.5) * 4;
+        frag.userData.vx = (Math.random() - 0.5) * 8;
+        frag.userData.vy = (Math.random() - 0.5) * 8;
+        scene.add(frag);
+        obstacles.push(frag);
+      }
+      if (Math.random() < 0.3) spawnPowerupAt(ob.position);
+    } else if (Math.random() < (kind === 'asteroid' ? 0.15 : 0.3)) {
+      spawnPowerupAt(ob.position);
+    }
+  }
+
+  // ---------- Enemy bolts ----------
+  var bolts = [];
+  var boltGeo = new THREE.SphereGeometry(0.28, 6, 6);
+  var boltMat = new THREE.MeshBasicMaterial({ color: 0xff5470 });
+
+  function fireBolt(from, speed, spread, size) {
+    var m = new THREE.Mesh(boltGeo, boltMat);
+    m.position.copy(from);
+    _v.copy(ship.position).sub(m.position);
+    var len = Math.sqrt(_v.x * _v.x + _v.y * _v.y + _v.z * _v.z) || 1;
+    var dx = _v.x / len, dy = _v.y / len, dz = _v.z / len;
+    if (spread) {
+      var c = Math.cos(spread), s = Math.sin(spread);
+      var nx = dx * c - dy * s, ny = dx * s + dy * c;
+      dx = nx; dy = ny;
+    }
+    m.userData.vx = dx * speed;
+    m.userData.vy = dy * speed;
+    m.userData.vz = dz * speed;
+    if (size) m.scale.setScalar(size);
+    scene.add(m);
+    bolts.push(m);
+    sfx.enemyShot();
+  }
+
+  function updateBolts(dt) {
+    for (var b = bolts.length - 1; b >= 0; b--) {
+      var bm = bolts[b];
+      bm.position.x += bm.userData.vx * dt;
+      bm.position.y += bm.userData.vy * dt;
+      bm.position.z += bm.userData.vz * dt;
+      var gone = bm.position.z > KILL_Z || bm.position.z < SPAWN_Z - 60 ||
+                 Math.abs(bm.position.x) > PLAY_X + 12 || Math.abs(bm.position.y) > PLAY_Y + 10;
+      if (!gone && invulnTime <= 0) {
+        _v.copy(bm.position).sub(ship.position);
+        if (_v.lengthSq() < 1.7 * 1.7) {
+          damageFrom(bm.position);
+          burst(bm.position, 0xff5470, 12, 8, 0.4);
+          gone = true;
+        }
+      }
+      if (gone) { scene.remove(bm); bolts.splice(b, 1); }
+    }
   }
 
   // ---------- Energy rings ----------
@@ -591,7 +1024,7 @@
   var eventTimer = 18;
 
   function triggerEvent() {
-    var types = ['shower', 'gates', 'wall'];
+    var types = ['shower', 'gates', 'wall', 'pod', 'storm', 'ambush'];
     var t = types[Math.floor(Math.random() * types.length)];
     if (t === 'shower') {
       showBanner('! METEOR SHOWER !');
@@ -599,6 +1032,18 @@
     } else if (t === 'gates') {
       showBanner('! GATE RUN !');
       evt = { type: 'gates', tick: 0, count: 5, gap: 0 };
+    } else if (t === 'pod') {
+      showBanner('! SALVAGE POD DETECTED !');
+      evt = { type: 'pod', tick: 0, count: 1, gap: 0 };
+    } else if (t === 'storm') {
+      showBanner('! ION STORM !');
+      ionTime = 10;
+      document.body.classList.add('ion');
+      toast('HUD SCRAMBLED — HOLD ON', '#ff9de2');
+      evt = { type: null, tick: 0, count: 0 };
+    } else if (t === 'ambush') {
+      showBanner('! PIRATE AMBUSH !');
+      evt = { type: 'ambush', tick: 0, count: 6, gap: 0 };
     } else {
       showBanner('! DEBRIS WALL !');
       evt = { type: 'wall', tick: 0, count: 1, gap: Math.floor(Math.random() * 7) };
@@ -613,6 +1058,17 @@
       spawnObstacle({ rMin: 0.6, rMax: 1.3 });
     } else if (evt.type === 'gates') {
       spawnRing(true);
+    } else if (evt.type === 'pod') {
+      spawnObstacle({ kind: 'pod' });
+    } else if (evt.type === 'ambush') {
+      var dr = makeDrone();
+      dr.position.set(
+        Math.max(-PLAY_X, Math.min(PLAY_X, ship.position.x + (Math.random() - 0.5) * 10)),
+        Math.max(-PLAY_Y, Math.min(PLAY_Y, ship.position.y + (Math.random() - 0.5) * 6)),
+        SPAWN_Z - 10
+      );
+      scene.add(dr);
+      obstacles.push(dr);
     } else if (evt.type === 'wall') {
       var wx = ship.position.x + (Math.random() - 0.5) * 6;
       for (var k = 0; k < 7; k++) {
@@ -626,6 +1082,141 @@
         scene.add(a); obstacles.push(a);
       }
     }
+  }
+
+  // ---------- Boss: capital ship ----------
+  // Spawns on entering sector 3 and sector 5. Normal obstacle/event spawning
+  // pauses while a boss is alive; power-ups and rings keep flowing.
+  var boss = null;
+  var bossDelay = 0;
+  var BOSS_Z = -70;
+
+  function makeBossMesh() {
+    var g = new THREE.Group();
+    var core = new THREE.Mesh(new THREE.IcosahedronGeometry(4.2, 1),
+      new THREE.MeshStandardMaterial({ color: 0x4a148c, flatShading: true, metalness: 0.5, roughness: 0.4 }));
+    g.add(core);
+    var ring = new THREE.Mesh(new THREE.TorusGeometry(6.4, 0.45, 6, 28),
+      new THREE.MeshBasicMaterial({ color: 0xff2d55 }));
+    g.add(ring);
+    var spikeMat = new THREE.MeshStandardMaterial({ color: 0x880e4f, flatShading: true });
+    for (var i = 0; i < 6; i++) {
+      var spike = new THREE.Mesh(new THREE.ConeGeometry(0.8, 2.6, 4), spikeMat);
+      var ang = i / 6 * Math.PI * 2;
+      spike.position.set(Math.cos(ang) * 5.2, Math.sin(ang) * 5.2, 0);
+      spike.rotation.z = ang - Math.PI / 2;
+      g.add(spike);
+    }
+    var eye = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xff1744 }));
+    eye.position.z = 3.6;
+    g.add(eye);
+    g.userData.ring = ring;
+    g.userData.eye = eye;
+    return g;
+  }
+
+  function spawnBoss() {
+    var g = makeBossMesh();
+    g.position.set((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 4, SPAWN_Z);
+    g.userData.radius = 6;
+    scene.add(g);
+    var hp = 40 + sectorIdx * 10;
+    boss = {
+      mesh: g, hp: hp, maxHp: hp, phase: 1,
+      fireTimer: 2.5, minionTimer: 6,
+      strafeDir: Math.random() < 0.5 ? 1 : -1,
+      entering: true
+    };
+    bossWrapEl.classList.remove('hidden');
+    bossBarFillEl.style.width = '100%';
+    showBanner('! CAPITAL SHIP INBOUND !');
+    toast('DESTROY IT TO CLEAR THE SECTOR', '#ff9de2');
+    sfx.bossWarn();
+  }
+
+  function updateBoss(dt) {
+    var b = boss;
+    var m = b.mesh;
+    m.userData.ring.rotation.z += dt * 1.4;
+    m.rotation.y += dt * 0.4;
+    m.userData.eye.scale.setScalar(1 + Math.sin(performance.now() * 0.008) * 0.25);
+
+    if (b.entering) {
+      m.position.z += (BOSS_Z - m.position.z) * Math.min(1, dt * 1.2);
+      // The ship lerps toward BOSS_Z from farther out, so it approaches from below
+      // and never exceeds BOSS_Z + 2 — check proximity on both sides instead.
+      if (Math.abs(m.position.z - BOSS_Z) < 2) b.entering = false;
+      return;
+    }
+    m.position.z += (BOSS_Z - m.position.z) * Math.min(1, dt * 2);
+    m.position.x += b.strafeDir * (5 + b.phase * 2) * dt;
+    if (m.position.x > 10) { m.position.x = 10; b.strafeDir = -1; }
+    if (m.position.x < -10) { m.position.x = -10; b.strafeDir = 1; }
+    m.position.y += Math.sin(performance.now() * 0.0012) * 1.5 * dt;
+    m.position.y = Math.max(-PLAY_Y + 1, Math.min(PLAY_Y - 1, m.position.y));
+
+    // Attack patterns scale with phase: more shots, wider volleys, faster cadence.
+    b.fireTimer -= dt;
+    if (b.fireTimer <= 0) {
+      var shots = b.phase === 1 ? 2 : b.phase === 2 ? 3 : 5;
+      for (var i = 0; i < shots; i++) {
+        fireBolt(m.position, 50 + b.phase * 6, (i - (shots - 1) / 2) * 0.16, b.phase >= 2 ? 1.6 : 1.2);
+      }
+      b.fireTimer = (b.phase === 1 ? 1.7 : b.phase === 2 ? 1.25 : 0.95) - sectorIdx * 0.05;
+    }
+    b.minionTimer -= dt;
+    if (b.minionTimer <= 0) {
+      if (b.phase >= 2) { spawnObstacle({ kind: 'drone' }); spawnObstacle({ kind: 'drone' }); }
+      else spawnObstacle({ kind: 'asteroid' });
+      b.minionTimer = b.phase >= 2 ? 4.5 : 7;
+    }
+  }
+
+  function hitBoss() {
+    if (!boss) return;
+    boss.hp--;
+    burst(boss.mesh.position, 0xff9de2, 10, 9, 0.35);
+    sfx.bossHit();
+    freezeTime = 0.03;
+    var frac = boss.hp / boss.maxHp;
+    if (frac <= 0.6 && boss.phase === 1) {
+      boss.phase = 2;
+      toast('CAPITAL SHIP ENRAGED', '#ff9de2');
+    } else if (frac <= 0.3 && boss.phase === 2) {
+      boss.phase = 3;
+      toast('CORE EXPOSED — FINISH IT', '#ff2244');
+    }
+    bossBarFillEl.style.width = Math.max(0, frac * 100) + '%';
+    if (boss.hp <= 0) killBoss();
+  }
+
+  function killBoss() {
+    var m = boss.mesh.position;
+    burst(m, 0xff9de2, 60, 16, 1.2);
+    burst(m, 0xffb703, 50, 14, 1.0);
+    burst(m, 0xffffff, 30, 18, 0.8);
+    score += 1500 * comboMult() * (x2Time > 0 ? 2 : 1);
+    stats.bossKills++;
+    for (var xb = 0; xb < 8; xb++) spawnXPOb(m, 3);
+    unlockAch('boss1');
+    addCombo();
+    showBanner('\u25C6 CAPITAL SHIP DESTROYED \u25C6');
+    toast('CAPITAL SHIP DESTROYED — +1500', '#ffd700');
+    sfx.bossDeath();
+    shakeTime = 0.9;
+    for (var k = 0; k < 3; k++) {
+      spawnPowerupAt(new THREE.Vector3(m.x + (Math.random() - 0.5) * 6, m.y + (Math.random() - 0.5) * 4, m.z + 10));
+    }
+    scene.remove(boss.mesh);
+    boss = null;
+    bossWrapEl.classList.add('hidden');
+  }
+
+  function clearBoss() {
+    if (boss) { scene.remove(boss.mesh); boss = null; }
+    bossDelay = 0;
+    bossWrapEl.classList.add('hidden');
   }
 
   // ---------- Difficulty sectors ----------
@@ -655,6 +1246,9 @@
       showBanner('\u25C6 SECTOR ' + (sectorIdx + 1) + ' \u2014 ' + s.name + ' \u25C6');
       sfx.sector();
       toast('NEW SECTOR REACHED');
+      // Capital ships guard sector 3 and sector 5.
+      if (sectorIdx === 2 || sectorIdx === 4) bossDelay = 4;
+      if (sectorIdx === 4) unlockAch('sector5');
     }
   }
 
@@ -672,6 +1266,152 @@
   }
   function breakCombo() {
     comboCount = 0; comboTimer = 0;
+  }
+
+  // ---------- Achievements ----------
+  var ACH_LIST = [
+    { id: 'firstkill', name: 'FIRST BLOOD' },
+    { id: 'kill100',   name: 'EXTERMINATOR' },
+    { id: 'combo5',    name: 'COMBO MASTER' },
+    { id: 'ring10',    name: 'RING RUNNER' },
+    { id: 'sector5',   name: 'VOID WALKER' },
+    { id: 'boss1',     name: 'CAPITAL HUNTER' },
+    { id: 'pod1',      name: 'SALVAGER' },
+    { id: 'daily1',    name: 'DAILY DEVOTE' }
+  ];
+  var achUnlocked = {};
+  try { achUnlocked = JSON.parse(localStorage.getItem('novaRunnerAch') || '{}') || {}; } catch (e) { achUnlocked = {}; }
+  function unlockAch(id) {
+    if (achUnlocked[id]) return;
+    achUnlocked[id] = 1;
+    try { localStorage.setItem('novaRunnerAch', JSON.stringify(achUnlocked)); } catch (e) {}
+    for (var j = 0; j < ACH_LIST.length; j++) {
+      if (ACH_LIST[j].id === id) toast('ACHIEVEMENT: ' + ACH_LIST[j].name, '#ffd700');
+    }
+    sfx.milestone();
+    var cEl = document.getElementById('ach-count');
+    if (cEl) cEl.textContent = achCount();
+  }
+  function achCount() {
+    var n = 0;
+    for (var i = 0; i < ACH_LIST.length; i++) if (achUnlocked[ACH_LIST[i].id]) n++;
+    return n;
+  }
+
+  // ---------- Daily challenge seed ----------
+  // 'D' on the menu toggles a date-seeded run (same spawns for everyone that day).
+  var dailyMode = false;
+  var origRandom = Math.random;
+  function applyDailySeed() {
+    if (!dailyMode) { Math.random = origRandom; return; }
+    var d = new Date();
+    var seedStr = d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+    var seed = 7;
+    for (var i = 0; i < seedStr.length; i++) seed = (seed * 31 + seedStr.charCodeAt(i)) | 0;
+    seed = seed >>> 0;
+    Math.random = function () {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+  }
+
+  // ---------- Salvage & meta shop ----------
+  // Salvage is earned per run (score + kills + bosses) and spent between runs
+  // on permanent upgrades stored in localStorage.
+  var UPGRADES = [
+    { key: 'hull',    name: 'HULL PLATING',  desc: '+1 max hull',         max: 3, base: 150 },
+    { key: 'coolant', name: 'COOLANT SYS',   desc: '-15% weapon heat',    max: 3, base: 120 },
+    { key: 'magnet',  name: 'SCRAP MAGNET',  desc: 'MAGNET PULL: drags in loot & pods',  max: 3, base: 100 },
+    { key: 'rich',    name: 'SALVAGE RIG',   desc: '+25% salvage earned', max: 3, base: 200 }
+  ];
+  var upLevels = { hull: 0, coolant: 0, magnet: 0, rich: 0 };
+  var salvage = 0;
+  try {
+    salvage = parseInt(localStorage.getItem('novaRunnerSalvage') || '0', 10) || 0;
+    var savedUps = JSON.parse(localStorage.getItem('novaRunnerUpgrades') || '{}');
+    for (var uk in upLevels) {
+      if (typeof savedUps[uk] === 'number') upLevels[uk] = Math.max(0, savedUps[uk] | 0);
+    }
+  } catch (e) {}
+
+  function upCost(u) { return u.base * (upLevels[u.key] + 1); }
+  function saveMeta() {
+    try {
+      localStorage.setItem('novaRunnerSalvage', String(salvage));
+      localStorage.setItem('novaRunnerUpgrades', JSON.stringify(upLevels));
+    } catch (e) {}
+  }
+  function refreshSalvageLabels() {
+    startSalvageEl.textContent = salvage;
+    bankSalvageEl.textContent = salvage;
+  }
+  function renderShop() {
+    shopListEl.innerHTML = '';
+    for (var i = 0; i < UPGRADES.length; i++) {
+      (function (u) {
+        var lvl = upLevels[u.key];
+        var row = document.createElement('div');
+        row.className = 'shop-row';
+        var info = document.createElement('span');
+        info.innerHTML = u.name + ' <span class="lvl">LV ' + lvl + '/' + u.max + '</span> &mdash; ' + u.desc;
+        row.appendChild(info);
+        var btn = document.createElement('button');
+        btn.className = 'shop-buy';
+        if (lvl >= u.max) { btn.textContent = 'MAX'; btn.disabled = true; }
+        else {
+          var cost = upCost(u);
+          btn.textContent = '\u25C6 ' + cost;
+          btn.disabled = salvage < cost;
+        }
+        btn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+        btn.addEventListener('click', function (e) { e.stopPropagation(); ensureAudio(); buyUpgrade(u.key); });
+        row.appendChild(btn);
+        shopListEl.appendChild(row);
+      })(UPGRADES[i]);
+    }
+    refreshSalvageLabels();
+  }
+  function buyUpgrade(key) {
+    var u = null;
+    for (var i = 0; i < UPGRADES.length; i++) if (UPGRADES[i].key === key) u = UPGRADES[i];
+    if (!u || upLevels[key] >= u.max) return;
+    var cost = upCost(u);
+    if (salvage < cost) { toast('NOT ENOUGH SALVAGE', '#ff5470'); return; }
+    salvage -= cost;
+    upLevels[key]++;
+    saveMeta();
+    renderShop();
+    toast(u.name + ' LV ' + upLevels[key], '#ffd700');
+    sfx.pickup(880);
+  }
+  refreshSalvageLabels();
+  renderShop();
+  var achEl0 = document.getElementById('ach-count');
+  if (achEl0) achEl0.textContent = achCount();
+  window.addEventListener('keydown', function (e) {
+    if ((e.key === 'd' || e.key === 'D') && state !== STATE.PLAYING) {
+      dailyMode = !dailyMode;
+      applyDailySeed();
+      toast(dailyMode ? 'DAILY RUN ARMED — SEEDED SPAWNS' : 'DAILY RUN OFF', '#7df9ff');
+    }
+    if (state === STATE.PLAYING && !paused) {
+      if (e.key === '1') setWeapon(0);
+      else if (e.key === '2') setWeapon(1);
+      else if (e.key === '3') setWeapon(2);
+      else if (e.key === 'q' || e.key === 'Q') setWeapon((weaponIdx + 1) % WEAPONS.length);
+    }
+  });
+  var shareBtnEl = document.getElementById('share-btn');
+  if (shareBtnEl) {
+    shareBtnEl.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    shareBtnEl.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var txt = 'NOVA RUNNER DAILY ' + new Date().toISOString().slice(0, 10) + ' — SCORE ' + Math.floor(score);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt);
+        toast('RESULT COPIED', '#ffd700');
+      }
+    });
   }
 
   // ---------- Game state ----------
@@ -741,6 +1481,9 @@
     clearList(powerups);
     clearList(lasers);
     clearList(rings);
+    clearList(bolts);
+    clearList(xpOrbs);
+    clearBoss();
     ship.position.set(0, 0, 0);
     ship.rotation.set(0, 0, 0);
     ship.visible = true;
@@ -750,15 +1493,24 @@
     nextMilestone = 500;
     shakeTime = 0;
     timeScale = 1;
-    heat = 0; fireHeld = false;
+    heat = 0; fireHeld = false; overheated = false;
     puTimer = 5; ringTimer = 12; eventTimer = 18;
     evt.type = null;
     shieldOn = false; x2Time = 0; boostTime = 0; invulnTime = 0;
     shieldMesh.visible = false; shieldWire.visible = false;
     comboCount = 0; comboTimer = 0;
-    maxHull = DIFFS[diffKey].hull;
+    maxHull = DIFFS[diffKey].hull + upLevels.hull;
     hull = maxHull;
-    stats = { kills: 0, grazes: 0, rings: 0, time: 0, bestCombo: 0 };
+    stats = { kills: 0, grazes: 0, rings: 0, time: 0, bestCombo: 0, bossKills: 0, podSalvage: 0 };
+    ionTime = 0;
+    freezeTime = 0;
+    weaponCd = 0;
+    xp = 0; xpLevel = 1; xpNext = 10;
+    reticle.visible = false;
+    muzzleFlash.visible = false;
+    setWeaponVisual(weaponIdx);
+    updateXPHud();
+    applyDailySeed();
     sectorIdx = 0;
     targetBg.set(SECTORS[0].bg);
     sectorLabelEl.textContent = SECTORS[0].name;
@@ -812,6 +1564,22 @@
     }
   }
 
+  // Shared "ship got hit" path: shield absorbs first, hull after.
+  function damageFrom(pos) {
+    if (invulnTime > 0) return;
+    if (shieldOn) {
+      shieldOn = false;
+      shieldMesh.visible = false; shieldWire.visible = false;
+      invulnTime = 1.2;
+      shakeTime = 0.4;
+      burst(pos, 0x00e5ff, 30, 12, 0.7);
+      sfx.shieldHit();
+      toast('SHIELD DOWN', '#00e5ff');
+    } else {
+      damageShip();
+    }
+  }
+
   function doGraze() {
     var pts = 15 * comboMult();
     score += pts;
@@ -842,11 +1610,31 @@
       try { localStorage.setItem('novaRunnerBest', String(bestScore)); } catch (e) {}
     }
     bestScoreEl.textContent = bestScore;
+    var earned = Math.round((Math.floor(s / 100) + stats.kills * 2 + stats.bossKills * 150 + stats.podSalvage) * (1 + 0.25 * upLevels.rich));
+    salvage += earned;
+    saveMeta();
+    finalSalvageEl.textContent = '+' + earned;
+    renderShop();
+    if (stats.rings >= 10) unlockAch('ring10');
+    if (dailyMode) {
+      var dbest = 0;
+      try { dbest = parseInt(localStorage.getItem('novaRunnerDailyBest') || '0', 10) || 0; } catch (e) {}
+      if (s > dbest) {
+        dbest = s;
+        try { localStorage.setItem('novaRunnerDailyBest', String(dbest)); } catch (e2) {}
+      }
+      var dEl = document.getElementById('daily-best');
+      if (dEl) dEl.textContent = dbest;
+      var dLine = document.getElementById('daily-line');
+      if (dLine) dLine.classList.remove('hidden');
+      unlockAch('daily1');
+    }
     runStatsEl.textContent =
       'TIME ' + Math.round(stats.time) + 's' +
       '  \u00B7  KILLS ' + stats.kills +
       '  \u00B7  CLOSE CALLS ' + stats.grazes +
       '  \u00B7  RINGS ' + stats.rings +
+      '  \u00B7  BOSSES ' + stats.bossKills +
       '  \u00B7  BEST COMBO x' + (1 + Math.min(4, Math.floor(stats.bestCombo / 5)));
     setTimeout(function () {
       gameOverScreen.classList.remove('hidden');
@@ -927,12 +1715,20 @@
     }
     var hp = Math.round((1 - heat) * 100);
     heatFillEl.style.width = hp + '%';
-    heatFillEl.style.background = heat > 0.7 ? '#ff2244' : '#7df9ff';
+    heatFillEl.style.background = (overheated || heat > 0.7) ? '#ff2244' : '#7df9ff';
+    updateXPHud();
+    if (heatLabelEl) heatLabelEl.textContent = overheated ? 'OVERHEATED \u2014 VENTING' : 'WEAPON HEAT';
   }
 
   function animate() {
     requestAnimationFrame(animate);
     var dt = Math.min(clock.getDelta(), 0.05) * timeScale;
+    if (freezeTime > 0) {
+      // Hit-stop: hold the world for a few frames on kills/boss hits.
+      freezeTime -= dt;
+      renderer.render(scene, camera);
+      return;
+    }
 
     // Stars drift (faster while playing, decaying after death)
     var starSpeed = (state === STATE.PLAYING ? speed * 60 : state === STATE.DEAD ? speed * 20 : 8) * dt;
@@ -956,6 +1752,11 @@
 
       // --- Timed effects ---
       if (x2Time > 0) x2Time -= dt;
+    if (weaponCd > 0) weaponCd -= dt;
+    if (ionTime > 0) {
+      ionTime -= dt;
+      if (ionTime <= 0) document.body.classList.remove('ion');
+    }
       if (boostTime > 0) boostTime -= dt;
       if (invulnTime > 0) invulnTime -= dt;
       if (comboTimer > 0) {
@@ -1008,12 +1809,16 @@
       // --- Heat ---
       if (fireHeld) fireLaser();
       heat = Math.max(0, heat - dt * 0.5);
+      // Hysteresis: once overheated, the weapon stays locked until heat vents to 30%.
+      if (overheated && heat <= 0.3) overheated = false;
 
-      // --- Spawn obstacles ---
-      spawnTimer -= dt;
-      if (spawnTimer <= 0) {
-        spawnObstacle();
-        spawnTimer = Math.max(0.25, 0.9 - speed * 0.04) / (DIFFS[diffKey].spawn * SECTORS[sectorIdx].rate);
+      // --- Spawn obstacles (paused while a capital ship is alive) ---
+      if (!boss) {
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          spawnObstacle();
+          spawnTimer = Math.max(0.25, 0.9 - speed * 0.04) / (DIFFS[diffKey].spawn * SECTORS[sectorIdx].rate * (1 + (threatTier() - 1) * 0.07));
+        }
       }
 
       // --- Spawn power-ups & rings on timers ---
@@ -1028,11 +1833,13 @@
         ringTimer = 12 + Math.random() * 6;
       }
 
-      // --- Event waves ---
-      eventTimer -= dt;
-      if (eventTimer <= 0 && !evt.type) {
-        triggerEvent();
-        eventTimer = 18 + Math.random() * 8;
+      // --- Event waves (paused while a capital ship is alive) ---
+      if (!boss) {
+        eventTimer -= dt;
+        if (eventTimer <= 0 && !evt.type) {
+          triggerEvent();
+          eventTimer = 18 + Math.random() * 8;
+        }
       }
       if (evt.type) {
         evt.tick -= dt;
@@ -1044,10 +1851,22 @@
         }
       }
 
+      // --- Boss scheduling & update ---
+      if (bossDelay > 0) {
+        bossDelay -= dt;
+        if (bossDelay <= 0 && !boss) spawnBoss();
+      }
+      if (boss) updateBoss(dt);
+
+      // --- Enemy bolts ---
+      updateBolts(dt);
+
       // --- Lasers ---
       for (var l = lasers.length - 1; l >= 0; l--) {
         var lm = lasers[l];
         lm.position.z -= 170 * dt;
+        if (lm.userData.vx) lm.position.x += lm.userData.vx * dt;
+        if (lm.userData.vy) lm.position.y += lm.userData.vy * dt;
         var laserDead = lm.position.z < SPAWN_Z - 40;
         if (!laserDead) {
           for (var o2 = obstacles.length - 1; o2 >= 0; o2--) {
@@ -1056,12 +1875,37 @@
               var ldx = ob2.position.x - lm.position.x;
               var ldy = ob2.position.y - lm.position.y;
               var lr = ob2.userData.radius + 0.7;
-              if (ldx * ldx + ldy * ldy < lr * lr) {
-                killAsteroid(ob2);
+              if (ldx * ldx + ldy * ldy < lr * lr && lm.userData.lastHit !== ob2) {
+                var dmg = lm.userData.dmg || 1;
+                if ((ob2.userData.hp || 1) > dmg) {
+                  ob2.userData.hp -= dmg;
+                  burst(lm.position, 0xffb703, 8, 7, 0.3);
+                  sfx.hitTick();
+                } else {
+                  killAsteroid(ob2);
+                }
+                if (lm.userData.pierce) {
+                  // Railgun passes through: one hit per target, keeps flying.
+                  lm.userData.lastHit = ob2;
+                  continue;
+                }
                 scene.remove(lm);
                 lasers.splice(l, 1);
                 laserDead = true;
                 break;
+              }
+            }
+          }
+          // Lasers also damage a capital ship when one is on screen.
+          if (!laserDead && boss && !boss.entering) {
+            var bpos = boss.mesh.position;
+            if (Math.abs(bpos.z - lm.position.z) < 6.5) {
+              var bdx = bpos.x - lm.position.x, bdy = bpos.y - lm.position.y;
+              if (bdx * bdx + bdy * bdy < 36) {
+                hitBoss();
+                scene.remove(lm);
+                lasers.splice(l, 1);
+                laserDead = true;
               }
             }
           }
@@ -1075,11 +1919,42 @@
       // --- Move obstacles, collisions, grazes, scoring ---
       for (var o = obstacles.length - 1; o >= 0; o--) {
         var ob = obstacles[o];
+        var obKind = ob.userData.kind || 'asteroid';
         var prevZ = ob.position.z;
-        ob.position.z += worldSpeed * dt;
+        ob.position.z += worldSpeed * dt * (obKind === 'turret' ? 0.55 : 1);
+        if (obKind === 'drone') {
+          // Drones steer toward the ship while the world rushes in.
+          var ddx = ship.position.x - ob.position.x;
+          var ddy = ship.position.y - ob.position.y;
+          var dl = Math.sqrt(ddx * ddx + ddy * ddy) || 1;
+          var dspd = 6 + sectorIdx * 1.5;
+          ob.position.x = Math.max(-PLAY_X - 2, Math.min(PLAY_X + 2, ob.position.x + ddx / dl * dspd * dt));
+          ob.position.y = Math.max(-PLAY_Y - 2, Math.min(PLAY_Y + 2, ob.position.y + ddy / dl * dspd * dt));
+        } else if (obKind === 'turret') {
+          ob.userData.fireTimer -= dt;
+          if (ob.userData.fireTimer <= 0 && ob.position.z > SPAWN_Z + 50 && ob.position.z < ship.position.z - 10) {
+            fireBolt(ob.position, 46 + sectorIdx * 4, 0, 1);
+            ob.userData.fireTimer = Math.max(1.0, 2.4 - sectorIdx * 0.25) + Math.random() * 0.8;
+          }
+        }
+        if (ob.userData.vx || ob.userData.vy) {
+          ob.position.x += (ob.userData.vx || 0) * dt;
+          ob.position.y += (ob.userData.vy || 0) * dt;
+          ob.position.x = Math.max(-PLAY_X, Math.min(PLAY_X, ob.position.x));
+          ob.position.y = Math.max(-PLAY_Y, Math.min(PLAY_Y, ob.position.y));
+        }
         ob.rotation.x += ob.userData.spin.x * dt;
         ob.rotation.y += ob.userData.spin.y * dt;
         ob.rotation.z += ob.userData.spin.z * dt;
+
+        // Magnet upgrade physically drags nearby salvage pods toward the ship.
+        if (obKind === 'pod' && upLevels.magnet > 0) {
+          _v.copy(ship.position).sub(ob.position);
+          var podR = 4 + upLevels.magnet * 4;
+          if (_v.lengthSq() < podR * podR && ob.position.z < ship.position.z + 4) {
+            ob.position.addScaledVector(_v.normalize(), Math.min(_v.length(), (7 + upLevels.magnet * 5) * dt));
+          }
+        }
 
         if (ob.position.z > KILL_Z) {
           scene.remove(ob);
@@ -1094,23 +1969,17 @@
           var dist2 = _v.lengthSq();
           var hitDist = ob.userData.radius + 0.9;
           if (dist2 < hitDist * hitDist) {
-            if (invulnTime > 0) continue;
-            if (shieldOn) {
-              shieldOn = false;
-              shieldMesh.visible = false; shieldWire.visible = false;
-              invulnTime = 1.2;
-              shakeTime = 0.4;
-              burst(ob.position, 0x00e5ff, 30, 12, 0.7);
-              sfx.shieldHit();
-              toast('SHIELD DOWN', '#00e5ff');
+            if (obKind === 'pod') {
+              collectPod(ob);
               scene.remove(ob);
               obstacles.splice(o, 1);
-            } else {
-              damageShip();
-              scene.remove(ob);
-              obstacles.splice(o, 1);
-              if (state !== STATE.PLAYING) break;
+              continue;
             }
+            if (invulnTime > 0) continue;
+            damageFrom(ob.position);
+            scene.remove(ob);
+            obstacles.splice(o, 1);
+            if (state !== STATE.PLAYING) break;
           } else if (!ob.userData.grazed && invulnTime <= 0 && dist2 < (hitDist + 1.7) * (hitDist + 1.7)) {
             ob.userData.grazed = true;
             doGraze();
@@ -1155,7 +2024,14 @@
           continue;
         }
         _v.copy(p.position).sub(ship.position);
-        if (_v.lengthSq() < 2.4 * 2.4) {
+        // Magnet upgrade: loot in range gets pulled in, not just collided with.
+        var magR = 3 + upLevels.magnet * 4;
+        if (upLevels.magnet > 0 && p.position.z > ship.position.z - 60 && _v.lengthSq() < magR * magR) {
+          p.position.addScaledVector(_v.normalize(), Math.min(_v.length(), (9 + upLevels.magnet * 6) * dt));
+        }
+        _v.copy(p.position).sub(ship.position);
+        var puR = 2.4 + upLevels.magnet * 0.3;
+        if (_v.lengthSq() < puR * puR) {
           applyPowerup(p.userData.type);
           burst(p.position, p.userData.type.color, 25, 9, 0.6);
           scene.remove(p);
@@ -1187,6 +2063,47 @@
       if (invulnTime > 0) ship.visible = Math.floor(performance.now() / 80) % 2 === 0;
       else ship.visible = true;
 
+      // --- XP orbs drift toward the ship (magnet speeds up the pull) ---
+      for (var xo = xpOrbs.length - 1; xo >= 0; xo--) {
+        var orb = xpOrbs[xo];
+        orb.userData.age += dt;
+        orb.rotation.y += dt * 4;
+        orb.position.z += worldSpeed * dt * 0.3;
+        _v.copy(ship.position).sub(orb.position);
+        var od = _v.length();
+        if (od < 30 || orb.userData.age > 2) {
+          var pullSpd = 13 + upLevels.magnet * 5;
+          orb.position.addScaledVector(_v.normalize(), Math.min(od, pullSpd * dt));
+        }
+        if (od < 1.7) {
+          gainXP(orb.userData.value);
+          burst(orb.position, 0x69f0ae, 8, 6, 0.35);
+          scene.remove(orb);
+          xpOrbs.splice(xo, 1);
+        } else if (orb.position.z > KILL_Z || orb.userData.age > 9) {
+          scene.remove(orb);
+          xpOrbs.splice(xo, 1);
+        }
+      }
+
+      // --- Auto-aim reticle locks the nearest hostile ---
+      var autoT = findAutoTarget();
+      if (autoT) {
+        reticle.visible = true;
+        reticle.position.copy(autoT.position);
+        reticle.rotation.z += dt * 2.2;
+        var wantR = (autoT.userData.radius || 2.2) + 1.4;
+        reticle.scale.setScalar(wantR / 2.2 * (1 + Math.sin(performance.now() * 0.006) * 0.08));
+      } else {
+        reticle.visible = false;
+      }
+
+      // --- Muzzle flash timer ---
+      if (muzzleTime > 0) {
+        muzzleTime -= dt;
+        if (muzzleTime <= 0) muzzleFlash.visible = false;
+      }
+
       updateHUD();
     }
 
@@ -1216,6 +2133,18 @@
     camera.lookAt(ship.position.x * 0.5, ship.position.y * 0.5, -20);
     renderer.render(scene, camera);
   }
+
+  // Small hidden debug hook (used by automated tests; no gameplay effect).
+  window.__novaDebug = function () {
+    return {
+      state: state, paused: paused, heat: heat, overheated: overheated,
+      weaponCd: weaponCd, weaponIdx: weaponIdx, lasers: lasers.length,
+      boss: !!boss, bossEntering: boss ? boss.entering : null, sector: sectorIdx,
+      score: Math.floor(score),
+      xp: xp, xpLevel: xpLevel, xpNext: xpNext, threat: threatTier(),
+      target: !!findAutoTarget(), orbs: xpOrbs.length
+    };
+  };
 
   resetGame();
   animate();
